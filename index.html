@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <title>Preview WebGIS Bencana Sumatra 2025</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Leaflet CSS -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha512-sA+e2rj..."
+    crossorigin=""
+  />
+
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #020617;
+      color: #e5e7eb;
+    }
+    #app {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(320px, 420px);
+      height: 100%;
+    }
+    #map {
+      height: 100%;
+      width: 100%;
+    }
+    .sidebar {
+      background: #020617;
+      border-left: 1px solid #1f2937;
+      padding: 16px;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .sidebar h1 {
+      font-size: 18px;
+      margin: 0 0 4px;
+    }
+    .sidebar h2 {
+      font-size: 13px;
+      margin: 8px 0 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #9ca3af;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      border-radius: 999px;
+      padding: 4px 10px;
+      background: #111827;
+      border: 1px solid #1f2937;
+      color: #9ca3af;
+    }
+    .badge-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: #22c55e;
+    }
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .stat-card {
+      background: #020617;
+      border-radius: 8px;
+      border: 1px solid #1f2937;
+      padding: 8px 10px;
+    }
+    .stat-label {
+      font-size: 11px;
+      color: #9ca3af;
+      margin-bottom: 2px;
+    }
+    .stat-value {
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .stat-unit {
+      font-size: 10px;
+      color: #6b7280;
+      margin-left: 4px;
+    }
+    .legend {
+      font-size: 11px;
+      background: #020617;
+      border-radius: 8px;
+      border: 1px solid #1f2937;
+      padding: 8px 10px;
+    }
+    .legend-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+    .legend-color {
+      width: 14px;
+      height: 10px;
+      border-radius: 4px;
+    }
+    .layer-toggle {
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 6px;
+    }
+    .layer-toggle label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .layer-toggle input {
+      accent-color: #22c55e;
+    }
+    .footer-note {
+      font-size: 10px;
+      color: #6b7280;
+      margin-top: auto;
+    }
+    .link {
+      color: #38bdf8;
+      text-decoration: none;
+    }
+    .link:hover {
+      text-decoration: underline;
+    }
+    @media (max-width: 768px) {
+      #app {
+        grid-template-columns: 1fr;
+        grid-template-rows: minmax(0, 1.5fr) minmax(260px, 2fr);
+      }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div id="map"></div>
+
+  <aside class="sidebar">
+    <div>
+      <h1>Preview WebGIS Bencana Sumatra 2025</h1>
+      <div class="badge">
+        <span class="badge-dot"></span>
+        Demo inline data · siap diganti data real
+      </div>
+    </div>
+
+    <section>
+      <h2>Ringkasan Dampak (Dummy)</h2>
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-label">Luas Area Terdampak</div>
+          <div class="stat-value">
+            <span id="stat-area">–</span>
+            <span class="stat-unit">ha</span>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Penduduk Terdampak</div>
+          <div class="stat-value">
+            <span id="stat-pop">–</span>
+            <span class="stat-unit">jiwa</span>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Kerugian Ekonomi</div>
+          <div class="stat-value">
+            <span id="stat-econ">–</span>
+            <span class="stat-unit">Rp</span>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Situs Sosial/Budaya Terdampak</div>
+          <div class="stat-value">
+            <span id="stat-cultural">–</span>
+            <span class="stat-unit">lokasi</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Layer</h2>
+      <div class="layer-toggle">
+        <label>
+          <input type="checkbox" id="toggle-hazard" checked />
+          Jejak banjir & longsor
+        </label>
+        <label>
+          <input type="checkbox" id="toggle-impact" checked />
+          Dampak per kabupaten/kota
+        </label>
+        <label>
+          <input type="checkbox" id="toggle-culture" checked />
+          Fasilitas sosial & budaya
+        </label>
+      </div>
+
+      <div class="legend">
+        <div class="legend-row">
+          <div class="legend-color" style="background:#f97316;"></div>
+          <span>Poligon banjir/longsor</span>
+        </div>
+        <div class="legend-row">
+          <div class="legend-color" style="background:#1d4ed8;"></div>
+          <span>Kabupaten/kota (dampak)</span>
+        </div>
+        <div class="legend-row">
+          <div class="legend-color" style="background:#22c55e;"></div>
+          <span>POI sosial/budaya</span>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Interaksi</h2>
+      <p style="font-size:12px; color:#9ca3af; margin-top:0;">
+        • Klik poligon kabupaten untuk lihat ringkasan korban & kerusakan.<br/>
+        • Klik jejak bencana untuk jenis & tingkat keparahan.<br/>
+        • Klik titik POI untuk info sosial/budaya.
+      </p>
+    </section>
+
+    <div class="footer-note">
+      Ini hanya preview dummy. Ganti objek GeoJSON di skrip dengan data resmi BNPB/InaRISK.
+    </div>
+  </aside>
+</div>
+
+<!-- Leaflet JS -->
+<script
+  src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+  integrity="sha512-vRm..."
+  crossorigin=""
+></script>
+
+<!-- Turf.js -->
+<script src="https://cdn.jsdelivr.net/npm/@turf/turf@6/turf.min.js"></script>
+
+<script>
+  // ============================
+  // 1. DATA GEOJSON DUMMY (INLINE)
+  // ============================
+
+  // Jejak bencana (banjir/longsor) – 2 poligon
+  const hazardData = {
+    "type": "FeatureCollection",
+    "name": "bencana_sumatra_2025",
+    "crs": { "type": "name", "properties": { "name": "EPSG:4326" } },
+    "features": [
+      {
+        "type": "Feature",
+        "properties": {
+          "provinsi": "Aceh",
+          "kab_kota": "Aceh Barat",
+          "jenis": "banjir",
+          "severity": "tinggi"
+        },
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [[
+            [95.25, 4.35],
+            [95.45, 4.35],
+            [95.45, 4.15],
+            [95.25, 4.15],
+            [95.25, 4.35]
+          ]]
+        }
+      },
+      {
+        "type": "Feature",
+        "properties": {
+          "provinsi": "Sumatera Utara",
+          "kab_kota": "Tapanuli Selatan",
+          "jenis": "longsor",
+          "severity": "sedang"
+        },
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [[
+            [99.05, 1.70],
+            [99.25, 1.70],
+            [99.25, 1.50],
+            [99.05, 1.50],
+            [99.05, 1.70]
+          ]]
+        }
+      }
+    ]
+  };
+
+  // Dampak per kabupaten/kota – 3 kabupaten (Aceh Barat, Tapsel, Padang Pariaman)
+  const impactData = {
+    "type": "FeatureCollection",
+    "name": "dampak_admin_sumatra_2025",
+    "crs": { "type": "name", "properties": { "name": "EPSG:4326" } },
+    "features": [
+      {
+        "type": "Feature",
+        "properties": {
+          "provinsi": "Aceh",
+          "kab_kota": "Aceh Barat",
+          "korban_meninggal": 120,
+          "korban_hilang": 15,
+          "korban_terluka": 230,
+          "terdampak": 25000,
+          "rumah_rusak": 3200,
+          "ekonomi_rugi_idr": 750000000000
+        },
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [[
+            [95.10, 4.50],
+            [95.60, 4.50],
+            [95.60, 4.00],
+            [95.10, 4.00],
+            [95.10, 4.50]
+          ]]
+        }
+      },
+      {
+        "type": "Feature",
+        "properties": {
+          "provinsi": "Sumatera Utara",
+          "kab_kota": "Tapanuli Selatan",
+          "korban_meninggal": 65,
+          "korban_hilang": 8,
+          "korban_terluka": 140,
+          "terdampak": 18000,
+          "rumah_rusak": 2100,
+          "ekonomi_rugi_idr": 420000000000
+        },
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [[
+            [98.90, 1.85],
+            [99.40, 1.85],
+            [99.40, 1.35],
+            [98.90, 1.35],
+            [98.90, 1.85]
+          ]]
+        }
+      },
+      {
+        "type": "Feature",
+        "properties": {
+          "provinsi": "Sumatera Barat",
+          "kab_kota": "Padang Pariaman",
+          "korban_meninggal": 45,
+          "korban_hilang": 5,
+          "korban_terluka": 90,
+          "terdampak": 12000,
+          "rumah_rusak": 1500,
+          "ekonomi_rugi_idr": 300000000000
+        },
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [[
+            [100.10, -0.35],
+            [100.50, -0.35],
+            [100.50, -0.75],
+            [100.10, -0.75],
+            [100.10, -0.35]
+          ]]
+        }
+      }
+    ]
+  };
+
+  // Fasilitas sosial/budaya – 3 titik
+  const cultureData = {
+    "type": "FeatureCollection",
+    "name": "budaya_sosial_poi_sumatra",
+    "crs": { "type": "name", "properties": { "name": "EPSG:4326" } },
+    "features": [
+      {
+        "type": "Feature",
+        "properties": {
+          "nama_objek": "Masjid Raya Aceh Barat",
+          "kategori": "masjid",
+          "kab_kota": "Aceh Barat",
+          "provinsi": "Aceh"
+        },
+        "geometry": {
+          "type": "Point",
+          "coordinates": [95.35, 4.25]
+        }
+      },
+      {
+        "type": "Feature",
+        "properties": {
+          "nama_objek": "SMP Negeri 1 Tapanuli Selatan",
+          "kategori": "sekolah",
+          "kab_kota": "Tapanuli Selatan",
+          "provinsi": "Sumatera Utara"
+        },
+        "geometry": {
+          "type": "Point",
+          "coordinates": [99.15, 1.60]
+        }
+      },
+      {
+        "type": "Feature",
+        "properties": {
+          "nama_objek": "Objek Wisata Pantai Padang Pariaman",
+          "kategori": "wisata",
+          "kab_kota": "Padang Pariaman",
+          "provinsi": "Sumatera Barat"
+        },
+        "geometry": {
+          "type": "Point",
+          "coordinates": [100.30, -0.55]
+        }
+      }
+    ]
+  };
+
+  // ============================
+  // 2. INISIALISASI PETA
+  // ============================
+
+  const map = L.map('map', {
+    center: [0.5, 100.5],
+    zoom: 6,
+    minZoom: 4,
+    maxZoom: 18
+  });
+
+  const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; OpenStreetMap contributors'
+  }).addTo(map);
+
+  // ============================
+  // 3. STYLE & POPUP
+  // ============================
+
+  function styleHazard(feature) {
+    return {
+      color: '#ea580c',
+      weight: 1,
+      fillColor: '#f97316',
+      fillOpacity: 0.5
+    };
+  }
+
+  function styleImpact(feature) {
+    const korban = feature.properties?.korban_meninggal || 0;
+    let fill = '#1d4ed8';
+    if (korban > 100) fill = '#b91c1c';
+    else if (korban > 60) fill = '#f97316';
+    else if (korban > 10) fill = '#eab308';
+
+    return {
+      color: '#0f172a',
+      weight: 1,
+      fillColor: fill,
+      fillOpacity: 0.55
+    };
+  }
+
+  function styleCulture(feature) {
+    return {
+      radius: 5,
+      color: '#022c22',
+      weight: 1,
+      fillColor: '#22c55e',
+      fillOpacity: 0.9
+    };
+  }
+
+  function popupHazard(feature, layer) {
+    const p = feature.properties || {};
+    const jenis = p.jenis || 'Tidak diketahui';
+    const severity = p.severity || '–';
+    const kab = p.kab_kota || '–';
+    const prov = p.provinsi || '–';
+
+    layer.bindPopup(
+      `<b>Jejak Bencana</b><br/>
+       Jenis: ${jenis}<br/>
+       Tingkat keparahan: ${severity}<br/>
+       Kab/Kota: ${kab}<br/>
+       Provinsi: ${prov}`
+    );
+  }
+
+  function popupImpact(feature, layer) {
+    const p = feature.properties || {};
+    const kab = p.kab_kota || '–';
+    const prov = p.provinsi || '–';
+    const meninggal = p.korban_meninggal ?? '–';
+    const hilang = p.korban_hilang ?? '–';
+    const terluka = p.korban_terluka ?? '–';
+    const terdampak = p.terdampak ?? '–';
+    const rumahRusak = p.rumah_rusak ?? '–';
+    const ekonomiRugi = p.ekonomi_rugi_idr ?? '–';
+
+    layer.bindPopup(
+      `<b>Dampak per Kab/Kota</b><br/>
+       ${kab}, ${prov}<br/><br/>
+       Korban meninggal: ${formatNumber(meninggal)} jiwa<br/>
+       Korban hilang: ${formatNumber(hilang)} jiwa<br/>
+       Korban terluka: ${formatNumber(terluka)} jiwa<br/>
+       Penduduk terdampak: ${formatNumber(terdampak)} jiwa<br/>
+       Rumah rusak: ${formatNumber(rumahRusak)} unit<br/>
+       Kerugian ekonomi: Rp ${formatCurrency(ekonomiRugi)}`
+    );
+  }
+
+  function popupCulture(feature, layer) {
+    const p = feature.properties || {};
+    const nama = p.nama_objek || 'Objek tanpa nama';
+    const kategori = p.kategori || '–';
+    const kab = p.kab_kota || '–';
+    const prov = p.provinsi || '–';
+
+    layer.bindPopup(
+      `<b>${nama}</b><br/>
+       Kategori: ${kategori}<br/>
+       Lokasi: ${kab}, ${prov}`
+    );
+  }
+
+  function formatNumber(val) {
+    const n = Number(val);
+    if (isNaN(n)) return val;
+    return n.toLocaleString('id-ID');
+  }
+
+  function formatCurrency(val) {
+    const n = Number(val);
+    if (isNaN(n)) return val;
+    if (n >= 1e12) return (n / 1e12).toFixed(1).toLocaleString('id-ID') + ' T';
+    if (n >= 1e9)  return (n / 1e9).toFixed(1).toLocaleString('id-ID') + ' M';
+    if (n >= 1e6)  return (n / 1e6).toFixed(1).toLocaleString('id-ID') + ' Jt';
+    return n.toLocaleString('id-ID');
+  }
+
+  // ============================
+  // 4. BUAT LAYER GEOJSON
+  // ============================
+
+  let hazardLayer = L.geoJSON(hazardData, {
+    style: styleHazard,
+    onEachFeature: popupHazard
+  }).addTo(map);
+
+  let impactLayer = L.geoJSON(impactData, {
+    style: styleImpact,
+    onEachFeature: popupImpact
+  }).addTo(map);
+
+  let cultureLayer = L.geoJSON(cultureData, {
+    pointToLayer: (feature, latlng) => L.circleMarker(latlng, styleCulture(feature)),
+    onEachFeature: popupCulture
+  }).addTo(map);
+
+  // Fit ke semua data
+  const allBounds = L.featureGroup([hazardLayer, impactLayer, cultureLayer]).getBounds();
+  map.fitBounds(allBounds, { padding: [20, 20] });
+
+  // ============================
+  // 5. HITUNG STATISTIK
+  // ============================
+
+  function updateStats() {
+    let totalAreaHa = 0;
+    let totalPop = 0;
+    let totalEcon = 0;
+    let totalCulturalAffected = 0;
+
+    // Luas area dari hazard
+    hazardData.features.forEach(f => {
+      try {
+        const areaM2 = turf.area(f);
+        totalAreaHa += areaM2 / 10000.0;
+      } catch (e) {
+        console.warn('Gagal hitung area hazard:', e);
+      }
+    });
+
+    // Dampak sosial-ekonomi
+    impactData.features.forEach(f => {
+      const p = f.properties || {};
+      const terdampak = Number(p.terdampak) || 0;
+      const rugi = Number(p.ekonomi_rugi_idr) || 0;
+      totalPop += terdampak;
+      totalEcon += rugi;
+    });
+
+    // Situs sosial/budaya yang masuk ke poligon hazard
+    const hazardCollection = turf.featureCollection(hazardData.features);
+    cultureData.features.forEach(pt => {
+      try {
+        const hit = hazardCollection.features.some(poly =>
+          turf.booleanIntersects(pt, poly)
+        );
+        if (hit) totalCulturalAffected += 1;
+      } catch (e) {
+        console.warn('Gagal cek intersect:', e);
+      }
+    });
+
+    document.getElementById('stat-area').textContent =
+      totalAreaHa > 0 ? totalAreaHa.toFixed(0).toLocaleString('id-ID') : '–';
+
+    document.getElementById('stat-pop').textContent =
+      totalPop > 0 ? totalPop.toLocaleString('id-ID') : '–';
+
+    document.getElementById('stat-econ').textContent =
+      totalEcon > 0 ? formatCurrency(totalEcon) : '–';
+
+    document.getElementById('stat-cultural').textContent =
+      totalCulturalAffected > 0 ? totalCulturalAffected.toLocaleString('id-ID') : '–';
+  }
+
+  updateStats();
+
+  // ============================
+  // 6. TOGGLE LAYER
+  // ============================
+
+  function hookToggles() {
+    const tHazard = document.getElementById('toggle-hazard');
+    const tImpact = document.getElementById('toggle-impact');
+    const tCulture = document.getElementById('toggle-culture');
+
+    tHazard.addEventListener('change', () => {
+      if (tHazard.checked) hazardLayer.addTo(map);
+      else map.removeLayer(hazardLayer);
+    });
+
+    tImpact.addEventListener('change', () => {
+      if (tImpact.checked) impactLayer.addTo(map);
+      else map.removeLayer(impactLayer);
+    });
+
+    tCulture.addEventListener('change', () => {
+      if (tCulture.checked) cultureLayer.addTo(map);
+      else map.removeLayer(cultureLayer);
+    });
+  }
+
+  hookToggles();
+</script>
+</body>
+</html>
